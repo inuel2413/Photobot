@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Photobooth</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>Photobooth</h1>
+    <p>Atur efek &amp; ukuran bingkai (bezel), lalu jepret dan unduh.</p>
+  </header>
+
+  <main>
+    <!-- ========== Kolom kiri: kamera + efek ========== -->
+    <section class="column">
+      <div class="card">
+        <h2>Kamera</h2>
+
+        <div class="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="vignette" id="vignette"></div>
+          <div id="camMessage">Mengaktifkan kamera…</div>
+          <div id="countdown"></div>
+          <div id="flash"></div>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="shootBtn" disabled>📸 Mulai Foto</button>
+
+          <label class="field">Jumlah
+            <select id="shotCount">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option>
+            </select>
+          </label>
+
+          <label class="field">Timer
+            <select id="timer">
+              <option>1</option><option selected>3</option><option>5</option><option>10</option>
+            </select> dtk
+          </label>
+
+          <label class="field"><input type="checkbox" id="mirror" checked> Mirror</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Efek sebelum foto</h2>
+        <div class="chips" id="presets"></div>
+        <div id="sliders" style="margin-top: 12px"></div>
+      </div>
+    </section>
+
+    <!-- ========== Kolom kanan: bezel + hasil ========== -->
+    <section class="column">
+      <div class="card">
+        <h2>Bezel / bingkai</h2>
+
+        <div class="slider"><span>Tebal bezel</span><input type="range" id="bezel"  min="0"   max="120"  value="32"><output></output></div>
+        <div class="slider"><span>Jarak foto</span><input type="range" id="gap"    min="0"   max="80"   value="16"><output></output></div>
+        <div class="slider"><span>Sudut</span>     <input type="range" id="radius" min="0"   max="80"   value="8"><output></output></div>
+        <div class="slider"><span>Lebar foto</span><input type="range" id="cellW"  min="240" max="1200" step="20" value="600"><output></output></div>
+
+        <div class="row" style="margin-top: 6px">
+          <label class="field">Warna <input type="color" id="bezelColor" value="#ffffff"></label>
+
+          <label class="field">Rasio
+            <select id="ratio">
+              <option value="1.3333">4:3</option>
+              <option value="1">1:1</option>
+              <option value="0.75">3:4</option>
+              <option value="1.7778">16:9</option>
+            </select>
+          </label>
+
+          <label class="field">Tata letak
+            <select id="layout">
+              <option value="strip">Strip vertikal</option>
+              <option value="row">Strip horizontal</option>
+              <option value="grid">Grid 2 kolom</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row">
+          <input type="text" id="caption" placeholder="Teks bawah (opsional)" style="flex: 1; min-width: 140px">
+          <label class="field">Teks <input type="color" id="captionColor" value="#231f1b"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hasil</h2>
+
+        <div class="result">
+          <canvas id="output" hidden></canvas>
+          <p class="hint" id="emptyHint">Belum ada foto. Tekan “Mulai Foto”.</p>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="downloadBtn" disabled>⬇ Unduh PNG</button>
+          <button id="retakeBtn" disabled>Ulangi</button>
+        </div>
+
+        <p class="hint" id="note" style="text-align: left"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

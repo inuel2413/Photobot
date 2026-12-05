@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Photobooth</title>
+
+  <style>
+    /* ========== Tema (terang / gelap) ========== */
+    :root {
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --ink: #231f1b;
+      --muted: #7a716a;
+      --line: #e6dfd6;
+      --accent: #d94f2b;
+      --accent-ink: #ffffff;
+
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #181614;
+        --card: #24201d;
+        --ink: #f3ece4;
+        --muted: #a39a91;
+        --line: #3a342f;
+        --accent: #ff7a52;
+        --accent-ink: #1a1109;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #181614;
+      --card: #24201d;
+      --ink: #f3ece4;
+      --muted: #a39a91;
+      --line: #3a342f;
+      --accent: #ff7a52;
+      --accent-ink: #1a1109;
+      color-scheme: dark;
+    }
+
+    /* ========== Dasar ========== */
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      letter-spacing: -0.5px;
+    }
+
+    header {
+      max-width: 1100px;
+      margin: auto;
+      padding: 20px 20px 4px;
+    }
+    header p { margin: 2px 0 0; color: var(--muted); }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 12px 20px 40px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .column { display: grid; gap: 18px; align-content: start; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ========== Kamera ========== */
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #000;
+    }
+    .stage video { width: 100%; height: 100%; object-fit: cover; }
+
+    .vignette { position: absolute; inset: 0; pointer-events: none; }
+
+    #countdown {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font: 700 120px Georgia, serif;
+      color: #fff;
+      text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+
+    #flash {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s;
+    }
+
+    #camMessage {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      text-align: center;
+      font-size: 14px;
+      color: #ddd;
+    }
+
+    /* ========== Form ========== */
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button, select, input[type="text"], input[type="color"] {
+      font: inherit;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.on { outline: 2px solid var(--accent); }
+
+    button.primary {
+      padding: 10px 18px;
+      font-weight: 700;
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    input[type="color"] { width: 44px; height: 36px; padding: 2px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .slider {
+      display: grid;
+      grid-template-columns: 96px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+      font-size: 13px;
+    }
+    .slider output {
+      text-align: right;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { padding: 6px 11px; font-size: 13px; border-radius: 99px; }
+
+    /* ========== Hasil ========== */
+    .result {
+      display: grid;
+      place-items: center;
+      min-height: 200px;
+      padding: 14px;
+      border-radius: 12px;
+      background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+    }
+
+    #output {
+      display: block;
+      max-width: 100%;
+      max-height: 520px;
+      margin: auto;
+      border-radius: 6px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .hint { text-align: center; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Photobooth</h1>
+    <p>Atur efek &amp; ukuran bingkai (bezel), lalu jepret dan unduh.</p>
+  </header>
+
+  <main>
+    <!-- ========== Kolom kiri: kamera + efek ========== -->
+    <section class="column">
+      <div class="card">
+        <h2>Kamera</h2>
+
+        <div class="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <div class="vignette" id="vignette"></div>
+          <div id="camMessage">Mengaktifkan kamera…</div>
+          <div id="countdown"></div>
+          <div id="flash"></div>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="shootBtn" disabled>📸 Mulai Foto</button>
+
+          <label class="field">Jumlah
+            <select id="shotCount">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option>
+            </select>
+          </label>
+
+          <label class="field">Timer
+            <select id="timer">
+              <option>1</option><option selected>3</option><option>5</option><option>10</option>
+            </select> dtk
+          </label>
+
+          <label class="field"><input type="checkbox" id="mirror" checked> Mirror</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Efek sebelum foto</h2>
+        <div class="chips" id="presets"></div>
+        <div id="sliders" style="margin-top: 12px"></div>
+      </div>
+    </section>
+
+    <!-- ========== Kolom kanan: bezel + hasil ========== -->
+    <section class="column">
+      <div class="card">
+        <h2>Bezel / bingkai</h2>
+
+        <div class="slider"><span>Tebal bezel</span><input type="range" id="bezel"  min="0"   max="120"  value="32"><output></output></div>
+        <div class="slider"><span>Jarak foto</span><input type="range" id="gap"    min="0"   max="80"   value="16"><output></output></div>
+        <div class="slider"><span>Sudut</span>     <input type="range" id="radius" min="0"   max="80"   value="8"><output></output></div>
+        <div class="slider"><span>Lebar foto</span><input type="range" id="cellW"  min="240" max="1200" step="20" value="600"><output></output></div>
+
+        <div class="row" style="margin-top: 6px">
+          <label class="field">Warna <input type="color" id="bezelColor" value="#ffffff"></label>
+
+          <label class="field">Rasio
+            <select id="ratio">
+              <option value="1.3333">4:3</option>
+              <option value="1">1:1</option>
+              <option value="0.75">3:4</option>
+              <option value="1.7778">16:9</option>
+            </select>
+          </label>
+
+          <label class="field">Tata letak
+            <select id="layout">
+              <option value="strip">Strip vertikal</option>
+              <option value="row">Strip horizontal</option>
+              <option value="grid">Grid 2 kolom</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row">
+          <input type="text" id="caption" placeholder="Teks bawah (opsional)" style="flex: 1; min-width: 140px">
+          <label class="field">Teks <input type="color" id="captionColor" value="#231f1b"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hasil</h2>
+
+        <div class="result">
+          <canvas id="output" hidden></canvas>
+          <p class="hint" id="emptyHint">Belum ada foto. Tekan “Mulai Foto”.</p>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="downloadBtn" disabled>⬇ Unduh PNG</button>
+          <button id="retakeBtn" disabled>Ulangi</button>
+        </div>
+
+        <p class="hint" id="note" style="text-align: left"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    /* ==================================================================
+       Helper & elemen
+       ================================================================== */
+    const $ = (id) => document.getElementById(id);
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const video = $("video");
+    const output = $("output");
+    const outCtx = output.getContext("2d");
+
+    let shots = [];   // foto mentah (canvas) hasil jepretan
+    let busy = false; // true selama sesi pemotretan berjalan
+
+    /* ==================================================================
+       1. Efek (filter)
+       ================================================================== */
+    const DEFAULT_FX = { b: 100, c: 100, s: 100, h: 0, bl: 0, g: 0, se: 0, vg: 0 };
+
+    // [kunci, label, min, max, satuan]
+    const FX_SLIDERS = [
+      ["b",  "Kecerahan",   50, 170, "%"],
+      ["c",  "Kontras",     50, 170, "%"],
+      ["s",  "Saturasi",     0, 250, "%"],
+      ["h",  "Warna (hue)",  0, 360, "°"],
+      ["bl", "Blur",         0,   6, "px"],
+      ["g",  "Hitam putih",  0, 100, "%"],
+      ["se", "Sepia",        0, 100, "%"],
+      ["vg", "Vignette",     0, 100, "%"],
+    ];
+
+    const FX_PRESETS = {
+      "Normal": {},
+      "Hitam Putih": { g: 100, c: 112 },
+      "Sepia": { se: 85, c: 105 },
+      "Vintage": { se: 45, c: 90, b: 105, s: 80, vg: 45 },
+      "Dingin": { h: 185, s: 90, b: 105 },
+      "Hangat": { se: 30, s: 130, b: 108 },
+      "Vivid": { s: 200, c: 118 },
+      "Lembut": { bl: 1, b: 112, c: 90 },
+      "Dramatis": { c: 150, b: 90, s: 120, vg: 60 },
+      "Neon": { h: 290, s: 220, c: 120 },
+    };
+
+    let fx = { ...DEFAULT_FX };
+
+    /** String CSS filter dari nilai efek saat ini. */
+    function filterString() {
+      return (
+        `brightness(${fx.b}%) contrast(${fx.c}%) saturate(${fx.s}%) ` +
+        `hue-rotate(${fx.h}deg) blur(${fx.bl}px) grayscale(${fx.g}%) sepia(${fx.se}%)`
+      );
+    }
+
+    /** Terapkan efek ke pratinjau kamera dan sinkronkan slider. */
+    function applyFx() {
+      for (const [key, , , , unit] of FX_SLIDERS) {
+        const input = $("fx_" + key);
+        input.value = fx[key];
+        input.nextElementSibling.textContent = fx[key] + unit;
+      }
+
+      video.style.filter = filterString();
+      $("vignette").style.background = fx.vg
+        ? `radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, ${(fx.vg / 100) * 0.9}) 100%)`
+        : "none";
+    }
+
+    function buildFxControls() {
+      // Slider efek
+      for (const [key, label, min, max] of FX_SLIDERS) {
+        const row = document.createElement("div");
+        row.className = "slider";
+        row.innerHTML =
+          `<span>${label}</span>` +
+          `<input type="range" id="fx_${key}" min="${min}" max="${max}">` +
+          `<output></output>`;
+
+        row.querySelector("input").oninput = (e) => {
+          fx[key] = Number(e.target.value);
+          applyFx();
+        };
+        $("sliders").appendChild(row);
+      }
+
+      // Tombol preset
+      const box = $("presets");
+      Object.entries(FX_PRESETS).forEach(([name, values], index) => {
+        const btn = document.createElement("button");
+        btn.textContent = name;
+        btn.onclick = () => {
+          fx = { ...DEFAULT_FX, ...values };
+          applyFx();
+          for (const other of box.children) other.classList.toggle("on", other === btn);
+        };
+        if (index === 0) btn.classList.add("on");
+        box.appendChild(btn);
+      });
+
+      applyFx();
+    }
+
+    /* ==================================================================
+       2. Kamera
+       ================================================================== */
+    function applyMirror() {
+      video.style.transform = $("mirror").checked ? "scaleX(-1)" : "none";
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        $("camMessage").textContent = "Browser ini tidak mendukung kamera.";
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false,
+        });
+        video.srcObject = stream;
+        await video.play();
+        $("camMessage").hidden = true;
+        $("shootBtn").disabled = false;
+      } catch {
+        $("camMessage").innerHTML =
+          "Kamera tidak bisa diakses.<br>Izinkan akses kamera di browser, lalu muat ulang halaman.";
+      }
+    }
+
+    /* ==================================================================
+       3. Pemotretan
+       ================================================================== */
+
+    /** Ambil satu frame dari video, lengkap dengan efek & mirror. */
+    function captureFrame() {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+
+      ctx.filter = filterString();
+      if ($("mirror").checked) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.filter = "none";
+
+      if (fx.vg) {
+        const { width: w, height: h } = canvas;
+        const grad = ctx.createRadialGradient(
+          w / 2, h / 2, Math.min(w, h) * 0.3,
+          w / 2, h / 2, Math.max(w, h) * 0.65
+        );
+        grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        grad.addColorStop(1, `rgba(0, 0, 0, ${(fx.vg / 100) * 0.9})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+      return canvas;
+    }
+
+    async function flash() {
+      const el = $("flash");
+      el.style.transition = "none";
+      el.style.opacity = 0.9;
+      await sleep(40);
+      el.style.transition = "opacity 0.35s";
+      el.style.opacity = 0;
+    }
+
+    async function startSession() {
+      if (busy) return;
+      busy = true;
+      shots = [];
+      setButtons({ shoot: false, download: false, retake: false });
+
+      const total = Number($("shotCount").value);
+      const seconds = Number($("timer").value);
+
+      for (let i = 0; i < total; i++) {
+        for (let s = seconds; s > 0; s--) {
+          $("countdown").textContent = s;
+          await sleep(1000);
+        }
+        $("countdown").textContent = "";
+
+        shots.push(captureFrame());
+        await flash();
+        renderResult();
+        await sleep(600);
+      }
+
+      busy = false;
+      setButtons({ shoot: true, download: true, retake: true });
+    }
+
+    function setButtons({ shoot, download, retake }) {
+      $("shootBtn").disabled = !shoot;
+      $("downloadBtn").disabled = !download;
+      $("retakeBtn").disabled = !retake;
+    }
+
+    function retake() {
+      shots = [];
+      output.hidden = true;
+      $("emptyHint").hidden = false;
+      setButtons({ shoot: true, download: false, retake: false });
+    }
+
+    /* ==================================================================
+       4. Susun hasil (bezel, tata letak, teks)
+       ================================================================== */
+
+    /** Buat path persegi (rounded bila didukung) pada ctx. */
+    function rectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+    }
+
+    /** Gambar img memenuhi kotak (crop tengah) dengan sudut membulat. */
+    function drawCover(ctx, img, x, y, w, h, r) {
+      ctx.save();
+      rectPath(ctx, x, y, w, h, r);
+      ctx.clip();
+
+      const scale = Math.max(w / img.width, h / img.height);
+      const sw = w / scale;
+      const sh = h / scale;
+      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+      ctx.restore();
+    }
+
+    function gridSize(layout, total) {
+      if (layout === "row") return { cols: total, rows: 1 };
+      if (layout === "grid") {
+        const cols = Math.min(2, total);
+        return { cols, rows: Math.ceil(total / cols) };
+      }
+      return { cols: 1, rows: total }; // strip vertikal
+    }
+
+    function renderResult() {
+      if (!shots.length) return;
+
+      const bezel = Number($("bezel").value);
+      const gap = Number($("gap").value);
+      const radius = Number($("radius").value);
+      const cellW = Number($("cellW").value);
+      const cellH = Math.round(cellW / Number($("ratio").value));
+      const caption = $("caption").value.trim();
+      const total = Number($("shotCount").value);
+      const { cols, rows } = gridSize($("layout").value, total);
+
+      const captionH = caption ? Math.round(Math.max(60, cellW * 0.14)) : 0;
+      const W = bezel * 2 + cols * cellW + (cols - 1) * gap;
+      const H = bezel * 2 + rows * cellH + (rows - 1) * gap + captionH;
+
+      output.width = W;
+      output.height = H;
+
+      // Latar / bezel
+      outCtx.fillStyle = $("bezelColor").value;
+      outCtx.fillRect(0, 0, W, H);
+
+      // Foto (atau kotak kosong untuk yang belum diambil)
+      for (let i = 0; i < total; i++) {
+        const x = bezel + (i % cols) * (cellW + gap);
+        const y = bezel + Math.floor(i / cols) * (cellH + gap);
+
+        if (shots[i]) {
+          drawCover(outCtx, shots[i], x, y, cellW, cellH, radius);
+        } else {
+          outCtx.fillStyle = "rgba(128, 128, 128, 0.25)";
+          rectPath(outCtx, x, y, cellW, cellH, radius);
+          outCtx.fill();
+        }
+      }
+
+      // Teks bawah
+      if (caption) {
+        const photosBottom = H - bezel - captionH;
+        outCtx.fillStyle = $("captionColor").value;
+        outCtx.textAlign = "center";
+        outCtx.textBaseline = "middle";
+        outCtx.font = `700 ${Math.round(captionH * 0.42)}px Georgia, serif`;
+        outCtx.fillText(caption, W / 2, (photosBottom + H) / 2, W - bezel * 2);
+      }
+
+      output.hidden = false;
+      $("emptyHint").hidden = true;
+    }
+
+    /* ==================================================================
+       5. Unduh
+       ================================================================== */
+    async function downloadResult() {
+      const blob = await new Promise((resolve) => output.toBlob(resolve, "image/png"));
+      const filename = `photobooth-${Date.now()}.png`;
+
+      // Di dalam Claude: pakai kapabilitas "downloads" bila tersedia.
+      try {
+        const downloads = window.claude && (await window.claude.use("downloads"));
+        if (downloads) {
+          await downloads.save({ filename, data: blob });
+          return;
+        }
+      } catch (err) {
+        if (err && err.code === "declined") return;
+      }
+
+      // Di luar Claude: unduhan browser biasa.
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    /* ==================================================================
+       6. Inisialisasi & event
+       ================================================================== */
+    function bindBezelControls() {
+      for (const id of ["bezel", "gap", "radius", "cellW"]) {
+        const input = $(id);
+        const label = input.nextElementSibling;
+        const update = () => {
+          label.textContent = input.value + "px";
+          renderResult();
+        };
+        input.oninput = update;
+        label.textContent = input.value + "px";
+      }
+
+      for (const id of ["bezelColor", "ratio", "layout", "caption", "captionColor"]) {
+        $(id).oninput = renderResult;
+      }
+      $("shotCount").onchange = () => { if (shots.length) renderResult(); };
+    }
+
+    buildFxControls();
+    bindBezelControls();
+    applyMirror();
+
+    $("mirror").onchange = applyMirror;
+    $("shootBtn").onclick = startSession;
+    $("retakeBtn").onclick = retake;
+    $("downloadBtn").onclick = downloadResult;
+
+    if (!("filter" in outCtx)) {
+      $("note").textContent =
+        "Catatan: browser ini (mis. Safari) mungkin tidak menerapkan efek ke hasil foto, hanya pada pratinjau.";
+    }
+
+    startCamera();
+  </script>
+</body>
+</html>
